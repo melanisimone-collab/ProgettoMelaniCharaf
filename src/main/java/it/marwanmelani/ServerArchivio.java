@@ -13,99 +13,26 @@ import java.nio.file.Path;
 
 public class ServerArchivio {
     public static void main(String[] args) {
-        try (ServerSocket server = new ServerSocket(3000)) {
-            System.out.println("Server in ascolto sulla porta 3000");
+        
+        try (
+            ServerSocket server = new ServerSocket(3000);
+        ){
+            System.out.println("il server è in ascolto");
 
             while (true) {
-                try (Socket socket = server.accept()) {
-                    gestisciConnessione(socket);
-                } catch (IOException e) {
-                    
-                    System.out.println("Errore nella connessione: " + e.getMessage());
-                }
+                Socket s = server.accept();
+                System.out.println("il client si è connesso: "+ s.getInetAddress());
+                ClientHandler ch = new ClientHandler(s);
+                ch.start();
             }
-        } catch (IOException e) {
-            System.out.println("Impossibile avviare il server: " + e.getMessage());
-        }
-    }
-
-    private static void gestisciConnessione(Socket socket) throws IOException {
-        BufferedReader in = new BufferedReader(
-            new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8)
-        );
-
-        PrintWriter out = new PrintWriter(
-            new OutputStreamWriter(socket.getOutputStream(), StandardCharsets.UTF_8),
-            true
-        );
-
-        String richiesta = in.readLine();
-
-        if (richiesta == null) {
-            return;
-        }
-
-        System.out.println("Richiesta ricevuta: " + richiesta);
-
-        String pulita = richiesta.trim();
-
-        if (pulita.isEmpty()) {
-            inviaErrore(out, "ERR SYNTAX");
-            return;
-        }
-
-        String[] parti = pulita.split("\\s+");
-
-        if (!parti[0].equals("LEGGI")) {
-            inviaErrore(out, "ERR UNKNOWNCMD");
-            return;
-        }
-
-        if (parti.length != 2) {
-            inviaErrore(out, "ERR SYNTAX");
-            return;
-        }
-
-        String nomeFile = parti[1];
-
-        if (!nomeFile.endsWith(".txt")
-                || nomeFile.contains("/")
-                || nomeFile.contains("\\")
-                || nomeFile.contains("..")) {
-            inviaErrore(out, "ERR SYNTAX");
-            return;
-        }
-
-        Path percorso = Path.of("documenti", nomeFile);
-
-        if (!Files.isRegularFile(percorso)) {
-            inviaErrore(out, "ERR NOTFOUND");
-            return;
-        }
-
-        try (BufferedReader lettoreFile =
-                 Files.newBufferedReader(percorso, StandardCharsets.UTF_8)) {
-
-            out.println("OK FILE");
-            out.println();
-
-            String riga;
-            while ((riga = lettoreFile.readLine()) != null) {
-                out.println(riga);
-            }
+            
 
         } catch (IOException e) {
-            if (out.checkError()) {
-                System.out.println("Errore durante l'invio del file: " + e.getMessage());
-            } else {
-                inviaErrore(out, "ERR READ");
-            }
+            e.getMessage();
         }
-    }
 
-    private static void inviaErrore(PrintWriter out, String stato) {
-        out.println(stato);
-        out.println();
     }
 }
+
+
 
